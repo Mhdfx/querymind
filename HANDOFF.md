@@ -4,17 +4,32 @@ PFA-13 (EMSI Casablanca), a conversational Text-to-SQL BI assistant. Last update
 
 ## Status
 
-**The app runs end to end in offline demo mode with no API key.**
+**The app runs end to end on a real local LLM: Ollama + `qwen2.5-coder:3b`** (configured in
+`backend/.env`, which is gitignored: `LLM_PROVIDER=ollama`, `LLM_MODEL=qwen2.5-coder:3b`). With no `.env`,
+the app falls back to the offline demo mode.
 
 | Area | State |
 |---|---|
-| Backend (FastAPI) | Every CONTRACT §5 endpoint is done. `uv run pytest -q`: 328 passed. `ruff check`: clean. |
-| AI engine (LangGraph) | Done. Providers: demo, anthropic and ollama. Anthropic and Ollama have only been tested with mocks and never called live. |
+| Backend (FastAPI) | Every CONTRACT §5 endpoint is done. `uv run pytest -q`: 344 passed. `ruff check`: clean. Tests ignore `backend/.env` (`tests/conftest.py` pins demo mode). |
+| AI engine (LangGraph) | Done. Providers: demo, anthropic and ollama. **Ollama tested live** (qwen2.5-coder:3b on a GTX 1650 4 GB). Anthropic has only been tested with mocks, since there is no key on this machine. |
 | Demo DB "Distribution Maroc" | 129 632 rows, deterministic (seed 42), built automatically on first boot. |
-| Benchmark | 150 questions plus 33 few-shot examples, a runner and a comparison tool. **No real-LLM score has been run yet.** |
+| Benchmark | 150 questions plus 33 few-shot examples, a runner and a comparison tool. **First real score (7 Dec 2026), qwen2.5-coder:3b:** EX 54.0 % (fr 65 %, en 64 %, darija 25 %; easy 63 %, medium 60 %, hard 23 %), valid SQL 96 %, median latency 10 s, p90 21.5 s. Report: `benchmark/results/20261207T225422Z.md`. That run predates the top-N check and the Ollama runaway fix; re-run to update. Target is 85 %. |
+
+### Local LLM: Ollama
+- Installed with `winget install Ollama.Ollama`, then `ollama pull qwen2.5-coder:3b` (1.9 GB, fits a 4 GB GPU).
+- `app/ai/llm/ollama_provider.py`: JSON answers are capped at 700 tokens (`JSON_TOKEN_CAP`) with `repeat_penalty 1.1`. A response cut off by the cap (`done_reason=length`) is retried once with temperature 0.3, and `keep_alive=30m` keeps the model in VRAM. Without this, the 3B model sometimes looped until 2048 tokens (about 70 s and invalid JSON).
+- Bigger model: `ollama pull qwen2.5-coder:7b` and set `LLM_MODEL=qwen2.5-coder:7b`. It is about 4.7 GB, so it partly spills to the CPU on a 4 GB GPU and runs slower; benchmark it before switching. Claude: `LLM_PROVIDER=anthropic`, plus `ant auth login` or `ANTHROPIC_API_KEY`.
+
+### Semantic safeguards (`app/ai/lint.py`, run after the SQL guard and before execution)
+Small models write SQL that runs but returns wrong numbers. These generic checks send such SQL back to the correction loop:
+- **Fan-out:** SUM/AVG/COUNT of a parent-table column while a child table is joined. Example: `SUM(ventes.montant_ht)` joined with `lignes_vente` counts each sale once per line. Detected from the schema's foreign keys.
+- **Duplicate alias:** `ventes v JOIN villes v`.
+- **Missing literals:** a year named in the question that is absent from the SQL (catches follow-ups that keep the old period), or "top N" with a smaller LIMIT.
+- **DB-error hints:** "no such column v.nom" becomes "column nom exists in villes, …; alias v = ventes, whose columns are …".
+- Every benchmark gold query passes all checks, and a test enforces that. When a check fires but no correction attempt is left, it lowers confidence instead.
 | Frontend (Next 16) | Done. `npm run lint` and `npm run build` pass, and `output: "standalone"` is set for Docker. Checked against the real backend. |
 | DevOps | `scripts/dev.ps1` was tested on spare ports. `docker-compose.yml` passes `docker compose config`. The backend image builds (14 min on the first build, almost all of it dependency downloads, cached afterwards). Its container is healthy, runs as non-root and accepts a login. **Not tried yet:** the frontend image build and a full `compose up` on Postgres. CI workflow written but never run on GitHub. |
-| Git | **Nothing is committed yet.** The whole build is untracked on `main`, on top of the scaffold commit. |
+| Git | Committed on `main` (no remote yet). |
 
 **Start:** `.\scripts\dev.ps1` opens http://localhost:3000. Log in with a quick-login card; the password is `password`.
 Docker: `docker compose up -d --build`. See README.md.

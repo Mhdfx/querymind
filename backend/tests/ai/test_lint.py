@@ -88,3 +88,11 @@ def test_missing_year_detected():
     assert missing_literals("CA en 2025 ?", sql) == []
     assert missing_literals("CA par ville", sql) == []
     assert missing_literals("Top 10 produits", "SELECT 1 LIMIT 10") == []
+
+
+def test_top_n_limit_mismatch():
+    from app.ai.lint import missing_literals
+
+    assert missing_literals("Top 10 des produits", "SELECT nom FROM produits LIMIT 5")
+    assert missing_literals("Top 10 des produits", "SELECT nom FROM produits LIMIT 10") == []
+    assert missing_literals("top 3 villes", "SELECT nom FROM villes LIMIT 1001") == []

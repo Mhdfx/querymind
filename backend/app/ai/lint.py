@@ -148,15 +148,24 @@ def error_hint(error: str, sql: str, dialect: str, schema: SchemaInfo | None) ->
     return " ".join(hints)
 
 
+_TOP = re.compile(r"\btop\s*(\d{1,3})\b", re.I)
+_LIMIT = re.compile(r"\bLIMIT\s+(\d+)", re.I)
 _YEAR = re.compile(r"(?<!\d)(19\d{2}|20\d{2})(?!\d)")
 
 
 def missing_literals(question: str, sql: str) -> list[str]:
     """Years written in the question must appear in the SQL (catches follow-ups that keep the old period,
     e.g. "Et compare avec le T3 2024" answered with 2025 dates)."""
+    problems: list[str] = []
+    top = _TOP.search(question)
+    if top:
+        n = int(top.group(1))
+        limits = [int(x) for x in _LIMIT.findall(sql)]
+        if limits and n not in limits and min(limits) < n:
+            problems.append(f"The question asks for the top {n} but the SQL uses LIMIT {min(limits)}. Use LIMIT {n}.")
     missing = sorted({y for y in _YEAR.findall(question) if y not in sql})
     if not missing:
-        return []
-    return [f"The question asks about {', '.join(missing)} but the SQL never uses "
+        return problems
+    return problems + [f"The question asks about {', '.join(missing)} but the SQL never uses "
             f"{'this year' if len(missing) == 1 else 'these years'}. Filter on the period the user asked for "
             f"(for a comparison, include both periods)."]

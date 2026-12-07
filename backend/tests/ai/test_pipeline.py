@@ -339,3 +339,28 @@ async def test_demo_mode_does_not_answer_a_different_question(ds) -> None:
     r = await answer_question(make_ctx("Top 3 des clients par chiffre d'affaires", ds))
     assert r.status == "ok" and r.sql and "LIMIT 3" in r.sql.upper() and r.row_count <= 3
     assert r.confidence <= 0.8
+
+
+async def test_ollama_runaway_json_is_capped_and_retried(monkeypatch) -> None:
+    """A looping local model (done_reason=length) is cut at JSON_TOKEN_CAP and retried once with sampling."""
+    calls: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            return httpx.Response(200, json={"message": {"content": '{"sql": "   '}, "done_reason": "length",
+                                             "prompt_eval_count": 100, "eval_count": 700})
+        return httpx.Response(200, json={"message": {"content": '{"sql": "SELECT 1"}'}, "done_reason": "stop",
+                                         "prompt_eval_count": 100, "eval_count": 20})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(oll.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler)))
+    p = oll.OllamaProvider(base_url="http://ollama.test:11434")
+    r = await p.complete(system_static="S", messages=[{"role": "user", "content": "q"}], max_tokens=2048,
+                         json_schema={"type": "object"})
+    assert len(calls) == 2
+    assert calls[0]["options"]["num_predict"] == oll.JSON_TOKEN_CAP
+    assert calls[0]["options"]["temperature"] == 0 and calls[1]["options"]["temperature"] > 0
+    assert calls[0]["keep_alive"] == oll.KEEP_ALIVE
+    assert r.text == '{"sql": "SELECT 1"}' and r.input_tokens == 200 and r.output_tokens == 720
