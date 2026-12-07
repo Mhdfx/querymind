@@ -1,0 +1,88 @@
+# QueryMind — full stack: Postgres (app DB) + backend (FastAPI) + frontend (Next.js).
+#   copy .env.example .env      (optional: every value has a default, demo mode needs no key)
+#   docker compose up -d --build
+#   -> http://localhost:3000  (API: http://localhost:8000/docs)
+# Redis is optional (not used by the app yet): docker compose --profile cache up -d
+name: querymind
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-dev}
+  JWT_SECRET: ${JWT_SECRET:-}
+  JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-720}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  APP_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-querymind}:${POSTGRES_PASSWORD:-querymind}@db:5432/${POSTGRES_DB:-querymind}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000}}
+  LLM_PROVIDER: ${LLM_PROVIDER:-demo}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+  LLM_EFFORT: ${LLM_EFFORT:-low}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # Ollama running on the host machine (Docker Desktop resolves host.docker.internal).
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  MAX_ROWS: ${MAX_ROWS:-1000}
+  QUERY_TIMEOUT_S: ${QUERY_TIMEOUT_S:-10}
+  MAX_CORRECTION_ATTEMPTS: ${MAX_CORRECTION_ATTEMPTS:-3}
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-querymind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-querymind}
+      POSTGRES_DB: ${POSTGRES_DB:-querymind}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: querymind-backend:latest
+    restart: unless-stopped
+    environment: *backend-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # demo DB (built on first boot), uploaded CSV/XLSX sources, dev JWT key
+      - backend-data:/app/backend/data
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # Address the BROWSER uses to reach the API (baked in at build time).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${BACKEND_PORT:-8000}}
+        NEXT_PUBLIC_MOCK: ${NEXT_PUBLIC_MOCK:-0}
+    image: querymind-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  backend-data:

@@ -1,0 +1,19 @@
+# Both images build with the repo root as context (see docker-compose.yml).
+.git
+.github
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/.env.local
+backend/data/*.sqlite*
+backend/data/uploads
+backend/data/.jwt_secret
+backend/tests
+benchmark/results
+frontend/tsconfig.tsbuildinfo
+*.log

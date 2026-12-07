@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* QueryMind — "analyst's instrument": warm paper, ink, deep teal; saffron only for highlights. */
+:root {
+  --bg: oklch(0.982 0.004 90);
+  --surface: oklch(0.998 0.001 90);
+  --surface-2: oklch(0.962 0.006 90);
+  --surface-3: oklch(0.935 0.007 90);
+  --line: oklch(0.905 0.007 90);
+  --line-strong: oklch(0.84 0.009 90);
+  --ink: oklch(0.235 0.03 250);
+  --ink-2: oklch(0.42 0.022 250);
+  --ink-3: oklch(0.53 0.018 250);
+  --accent: oklch(0.46 0.085 192);
+  --accent-strong: oklch(0.39 0.08 192);
+  --accent-soft: oklch(0.948 0.026 192);
+  --accent-line: oklch(0.82 0.05 192);
+  --on-accent: oklch(0.99 0.005 192);
+  --saffron: oklch(0.7 0.135 68);
+  --saffron-soft: oklch(0.955 0.04 80);
+  --saffron-ink: oklch(0.45 0.1 60);
+  --danger: oklch(0.53 0.17 28);
+  --danger-soft: oklch(0.96 0.025 28);
+  --success: oklch(0.52 0.1 158);
+  --success-soft: oklch(0.955 0.03 158);
+  --shadow-color: 220 30% 20%;
+  --ring: oklch(0.55 0.09 192 / 0.55);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: oklch(0.165 0.012 245);
+  --surface: oklch(0.198 0.013 245);
+  --surface-2: oklch(0.228 0.014 245);
+  --surface-3: oklch(0.26 0.015 245);
+  --line: oklch(0.285 0.014 245);
+  --line-strong: oklch(0.35 0.016 245);
+  --ink: oklch(0.94 0.008 90);
+  --ink-2: oklch(0.79 0.012 245);
+  --ink-3: oklch(0.67 0.013 245);
+  --accent: oklch(0.76 0.095 188);
+  --accent-strong: oklch(0.83 0.08 188);
+  --accent-soft: oklch(0.27 0.035 195);
+  --accent-line: oklch(0.42 0.06 192);
+  --on-accent: oklch(0.18 0.03 200);
+  --saffron: oklch(0.78 0.13 75);
+  --saffron-soft: oklch(0.29 0.04 70);
+  --saffron-ink: oklch(0.86 0.1 80);
+  --danger: oklch(0.72 0.15 28);
+  --danger-soft: oklch(0.27 0.045 28);
+  --success: oklch(0.76 0.11 158);
+  --success-soft: oklch(0.26 0.035 158);
+  --shadow-color: 230 40% 3%;
+  --ring: oklch(0.76 0.095 188 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-on-accent: var(--on-accent);
+  --color-saffron: var(--saffron);
+  --color-saffron-soft: var(--saffron-soft);
+  --color-saffron-ink: var(--saffron-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --shadow-soft: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 4px 14px -6px hsl(var(--shadow-color) / 0.12);
+  --shadow-lift: 0 2px 4px hsl(var(--shadow-color) / 0.06), 0 18px 40px -16px hsl(var(--shadow-color) / 0.28);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in oklch, var(--accent) 24%, transparent);
+  color: var(--ink);
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbars carry the palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* SQL token colours */
+.sql-kw { color: var(--accent); font-weight: 550; }
+.sql-fn { color: var(--saffron-ink); }
+.sql-str { color: oklch(0.52 0.12 145); }
+.dark .sql-str { color: oklch(0.8 0.11 145); }
+.sql-num { color: oklch(0.52 0.13 300); }
+.dark .sql-num { color: oklch(0.8 0.09 300); }
+.sql-cmt { color: var(--ink-3); font-style: italic; }
+
+/* Motion: one authored moment = the answer settling into place */
+@keyframes settle {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.animate-settle {
+  animation: settle 520ms var(--ease-out-expo) both;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--accent) 40%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--accent) 0%, transparent); }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 1.4s ease-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Select chevron drawn in the ink tone */
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23707a88' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
