@@ -29,7 +29,7 @@ Small models write SQL that runs but returns wrong numbers. These generic checks
 - Every benchmark gold query passes all checks, and a test enforces that. When a check fires but no correction attempt is left, it lowers confidence instead.
 | Frontend (Next 16) | Done. `npm run lint` and `npm run build` pass, and `output: "standalone"` is set for Docker. Checked against the real backend. |
 | DevOps | `scripts/dev.ps1` was tested on spare ports. `docker-compose.yml` passes `docker compose config`. The backend image builds (14 min on the first build, almost all of it dependency downloads, cached afterwards). Its container is healthy, runs as non-root and accepts a login. **Not tried yet:** the frontend image build and a full `compose up` on Postgres. CI workflow written but never run on GitHub. |
-| Git | Committed on `main` (no remote yet). |
+| Git | Public repo https://github.com/Mhdfx/querymind (`main`); CI green (backend, frontend, Docker build) since 14 Dec 2026. |
 
 **Start:** `.\scripts\dev.ps1` opens http://localhost:3000. Log in with a quick-login card; the password is `password`.
 Docker: `docker compose up -d --build`. See README.md.
@@ -104,7 +104,6 @@ builders used (M1–M8, Fx.y). **Confirm the sprint numbers against the cahier.*
 | Sprint 5: quality | Test coverage of at least 70 %: `uv add --dev pytest-cov`, add `--cov=app --cov-fail-under=70`; frontend vitest + testing-library | Should | No frontend unit or e2e tests exist yet. |
 | Sprint 5 | Lead: add `asyncio_default_fixture_loop_scope = "function"` to `backend/pyproject.toml` (pytest-asyncio warning) | Could | pyproject is owned by the lead |
 | Sprint 5 | Decide whether `benchmark/results/*.md` is committed (`.gitignore` excludes only the `.json`) | Could | |
-| Sprint 5 | First commit + push. Then make sure CI goes green on GitHub. | Must | Nothing is committed yet |
 | Sprint 6: deployment | Run the full stack in Docker (`docker compose up -d --build`) and do one ask through the UI on Postgres | Should | Only `docker compose config` and the backend image build were tried. |
 | Sprint 6 | Uploads and the schema cache live on local disk and in process memory, so keep one backend replica with the `backend-data` volume | Info | Redis service exists behind `--profile cache` but is unused. |
 | Later (Could) | F6.4 scheduled e-mail report; F3.6 query/result cache (cache key must include the role) | Could | Not started |
